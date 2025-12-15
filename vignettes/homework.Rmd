@@ -1,0 +1,2150 @@
+---
+title: "homework"
+author: "SA25204163"
+date: "`r Sys.Date()`"
+output: 
+  rmarkdown::html_vignette:
+    toc: true
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{homework}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+# Homework-2025.09.15
+
+## Question
+
+Use the R package *knitr* to produce at least 3 example. For each example, texts should mix with figures and/or tables. Better to have mathematical formulas.
+
+## Answer
+
+#### *Example 1 一元线性回归*
+
+```{r}
+#调用R中数据包mtcars查看前六行
+library(knitr)
+kable(head(mtcars))
+```
+
+```{r}
+#对汽车重量和里程数进行线性回归
+lm_car <- lm(mpg~wt,data = mtcars)
+lm_car
+```
+
+此时用汽车重量预测里程数，汽车重量为自变量，里程数为因变量。
+
+并且由summary()结果可知，该线性回归模型斜率为-5.3445，截距为37.2851，因此该函数为：
+
+\[mpg = -5.3445wt + 37.2851.\]
+
+```{r}
+#利用summary()函数对以上结果进行分析总结
+summary(lm_car)
+```
+
+通过summary()函数可知，$R^2=0.7528$，即该线性回归模型可以解释75.28%的数据。
+
+```{r,fig.width=7, fig.height=7}
+#利用plot()函数生成残差拟合图、正态QQ图、大小位列图以及残差影响图
+par(mfrow=c(2,2))
+plot(lm_car)
+```
+
+```{r}
+#利用abline()绘制拟合曲线
+plot(mtcars$wt, mtcars$mpg)
+abline(lm_car, col = 'red')
+```
+
+
+```{r}
+#结果预测
+predict(lm_car,newdata = data.frame((wt = 5)))
+```
+
+即当$wt=5$时，所预测的$mpg$为10.56277。
+
+
+#### *Example 2 模拟卡方分布*
+
+已知卡方分布的概率密度函数为
+
+\[
+f(x) = 
+\begin{cases}
+\frac{1}{\sqrt{2\pi}\sigma}e^{-\frac{(x-\mu)^2}{2\sigma^2}},&x>0\\
+0,& x \leq 0
+\end{cases}
+\]
+
+```{r}
+#模拟自由度为n=10的卡方分布数据
+x <- seq(0,30,0.5)
+y <- dchisq(x,10)
+plot(x, y, type = 'l')
+```
+
+设随机变量$X_1,X_2, \cdots, X_n \ i.i.d.\ \sim N(0,1)$，则称随机变量$X^2 = X_1^2 + X_2^2 + \cdots + X_n^2$服从自由度为n的$\chi^2$分布，记为$X^2 \sim \chi^2(n)$.
+
+因此还可用标准正态分布模拟卡方分布
+
+```{r}
+#通过生成标准正态分布进而模拟自由度为n=10的卡方分布
+x1 <- rnorm(10000)
+x2 <- rnorm(10000)
+x3 <- rnorm(10000)
+x4 <- rnorm(10000)
+x5 <- rnorm(10000)
+x6 <- rnorm(10000)
+x7 <- rnorm(10000)
+x8 <- rnorm(10000)
+x9 <- rnorm(10000)
+x10 <- rnorm(10000)
+X <- x1^2 + x2^2 + x3^2 + x4^2 + x5^2 + x6^2 + x7^2 + x8^2 + x9^2 + x10^2
+plot(density(X))
+```
+
+```{r}
+#将两种不同办法生成的概率密度图像合并进行对比
+plot(density(X), col = 'blue')
+lines(x,y,col = 'red')
+```
+
+可以看出两条概率密度曲线基本重合，验证了卡方分布与标准正态分布间的关系。
+
+#### *Example 3 t检验*
+
+例如有一组数据展示了两种不同环境对人类身高的影响，下检验这两种不同环境的效果是否存在显著差异。
+
+\[H_0:\mu_1=\mu_2 \ ,\ H_1:\mu_1 \neq \mu_2\]
+
+t检验的统计量计算公式为：
+
+\[t = \frac{\bar{x}_1-\bar{x}_2}{S_w\sqrt{\frac{1}{n_1}+\frac{1}{n_2}}}.\]
+
+其中，$S_w = \sqrt{\frac{(n_1-1)S_1^2+(n_2-1)S_2^2}{n_1+n_2-2}}$。
+
+```{r}
+#生成两组人类身高数据
+set.seed(123)
+h1 <- rnorm(30, mean = 170, sd = 5)
+h2 <- rnorm(30, mean = 180, sd = 5)
+d <- data.frame(Height = c(h1, h2), Affect = rep(c("A", "B"), each = 30))
+#进行t检验
+t <- t.test(Height~Affect, data = d, var.equal = T)
+t
+#绘制表格
+library(broom)
+library(ggplot2)
+table <- tidy(t)
+knitr::kable(table)
+#绘制箱线图
+ggplot(d, aes(x = Affect, y = Height, fill = Affect)) +
+  geom_boxplot(alpha = 0.7) +
+  geom_jitter(width = 0.2, alpha = 0.6) +
+  stat_summary(fun = mean, geom = "point", shape = 18, size = 3, color = "red")
+```
+
+由t检验结果可知两组均值存在显著差异，t(58) = -9.46，p < 0.05，环境B在促进人类生长方面可能比环境A更有效。
+
+```{r}
+xtable::xtable(head(iris))
+```
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{rrrrrl}
+  \hline
+ & Sepal.Length & Sepal.Width & Petal.Length & Petal.Width & Species \\ 
+  \hline
+1 & 5.10 & 3.50 & 1.40 & 0.20 & setosa \\ 
+  2 & 4.90 & 3.00 & 1.40 & 0.20 & setosa \\ 
+  3 & 4.70 & 3.20 & 1.30 & 0.20 & setosa \\ 
+  4 & 4.60 & 3.10 & 1.50 & 0.20 & setosa \\ 
+  5 & 5.00 & 3.60 & 1.40 & 0.20 & setosa \\ 
+  6 & 5.40 & 3.90 & 1.70 & 0.40 & setosa \\ 
+   \hline
+\end{tabular}
+\end{table}
+
+
+# Homework-2025.09.22
+
+## Qusetion 3.4
+
+The Rayleigh density is
+
+\[f(x) = \frac{x}{\sigma^2}e^{-\frac{x^2}{2\sigma^2}},\ x \geq0,\ \sigma > 0.\]
+
+Develop an algorithm to generate random samples from a Rayleigh($\sigma$) deistribution. Generate Rayleigh($\sigma$) samples for several choices of $\sigma > 0$ and check that the mode of the generated samples is close to the theoretical mode $\sigma$(check the histogram).
+
+## Answer 3.4
+
+\[F(x) = \int_0^x \frac{x}{\sigma^2}e^{-\frac{x^2}{2\sigma^2}} dx = 1-e^{-\frac{x^2}{2\sigma^2}}\]
+
+\[F^{-1}(x) = \sqrt{-2\sigma^2ln(1-x)}\]
+
+```{r}
+#sigma = 1
+set.seed(1)
+sigma1 <- 1
+u1 <- runif(10000)
+x1 <- sqrt((-2)*sigma1^2*log(1-u1))
+hist(x1, probability = T, xlim = c(0,5), ylim = c(0,0.6), main = expression(sigma == 1), col = 'lightblue')
+y1 <- seq(0, 5, 0.01)
+lines(y1, y1/(sigma1^2)*exp(-y1^2/(2*sigma1^2)), col = 'red')
+#sigma = 2
+sigma2 <- 2
+u2 <- runif(10000)
+x2 <- sqrt((-2)*sigma2^2*log(1-u2))
+hist(x2, probability = T, xlim = c(0,9), ylim = c(0,0.3), main = expression(sigma == 2), col = 'lightblue')
+y2 <- seq(0, 8, 0.01)
+lines(y2, y2/(sigma2^2)*exp(-y2^2/(2*sigma2^2)), col = 'red')
+#sigma = 3
+sigma3 <- 3
+u3 <- runif(10000)
+x3 <- sqrt((-2)*sigma3^2*log(1-u3))
+hist(x3, probability = T, xlim = c(0,12), ylim = c(0,0.2), main = expression(sigma == 3), col = 'lightblue')
+y3 <- seq(0, 12, 0.01)
+lines(y3, y3/(sigma3^2)*exp(-y3^2/(2*sigma3^2)), col = 'red')
+#sigma = 4
+sigma4 <- 4
+u4 <- runif(10000)
+x4 <- sqrt((-2)*sigma4^2*log(1-u4))
+hist(x4, probability = T, xlim = c(0,14), ylim = c(0,0.15), main = expression(sigma == 4), col = 'lightblue')
+y4 <- seq(0, 14, 0.01)
+lines(y4, y4/(sigma4^2)*exp(-y4^2/(2*sigma4^2)), col = 'red')
+```
+
+Check several choices of $\sigma > 0$, the mode of the generated samples is close to the theoretical mode $\sigma$.
+
+## Question 3.5
+
+A discrete random variable X has probability mass function
+
+| x | 0 | 1 | 2 | 3 | 4 |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| p(x) | 0.1 | 0.2 | 0.2 | 0.2 | 0.3 |
+
+Use the inverse transform method to generate a random sample of size 1000 from the distribution of X. Construct a relative frequency table and compare the empirical with the theoretiacl probabilities. Repeat using the R sample function.
+
+## Answer 3.5
+
+```{r}
+#inverse transform method
+set.seed(2)
+x5 <- c(0,1,2,3,4)
+p5 <- c(1,2,2,2,3)/10
+cp5 <- cumsum(p5)
+u5 <- runif(1000)
+r1 <- x5[findInterval(u5, cp5)+1]
+ct5 <- as.vector(table(r1))
+#output the empirical probability
+ct5/sum(ct5)
+```
+
+|x|0|1|2|3|4|
+|:---:|:---:|:---:|:---:|:---:|:---:|
+|p(x)|0.111|0.203|0.189|0.195|0.302|
+
+
+
+```{r}
+#compare the empirical with the theoretical probabilities
+ct5/sum(ct5)/p5
+```
+
+From this, it can be known that the empirical is very close to the theoretical probabilities.
+
+```{r}
+#R sample function
+set.seed(3)
+x6 <- sample(0:4, size = 1000, replace = T, prob = c(0.1, 0.2, 0.2, 0.2, 0.3))
+table(x6)/1000
+```
+
+|x|0|1|2|3|4|
+|:---:|:---:|:---:|:---:|:---:|:---:|
+|p(x)|0.100|0.209|0.192|0.211|0.288|
+
+## Question 3.7
+ 
+Write a function to generate a random sample of size n from the Beta(a,b) distribution by the acceptance-rejection method. Generate a random sample of size 1000 from the Beta(3,2) distribution. Graph the histogram of the sample with the theoretical Beta(3,2) density superimposed.
+
+## Ansewr 3.7
+
+the probability density function of Beta(2,3) is:
+
+\[f(x) = 12x(1-x)^2,\ 0<x<1\]
+
+let $g(x)$ be the Uniform(0,1) density. Then $\frac{f(x)}{g(x)}\leq\frac{16}{3}$ for all 0<x<1, so c = $\frac{16}{3}$. A random x from g(x) is accepted if 
+
+\[\frac{f(x)}{cg(x)}=\frac{12x(1-x)^2}{\frac{16}{3}} = \frac{9x(1-x)^2}{4}>u\]
+
+```{r}
+#acceptance-rejection method
+n7 <- 1000
+k7 <- 0
+j7 <- 0
+y7 <- numeric(n7)
+while (k7 < n7) {
+  u7 <- runif(1)
+  j7 <- j7+1
+  x7 <- runif(1)
+  if((9*x7*(1-x7)^2)/4 > u7){
+    k7 <- k7 + 1
+    y7[k7] <- x7
+  }
+}
+#the required iterations to generate the 1000 beta variates
+j7
+#histogram of the sample
+hist(y7,probability = T, ylim = c(0,2), col = 'lightblue')
+x77 <- seq(0,1,0.01)
+#theoretical Beta(3,2) density superimposed
+lines(x77, 12*x77*(1-x77)^2, col = 'red')
+```
+
+## Question 3.11 
+
+Generate a random sample of size 1000 from a normal location mixture. The components of the mixture have N(0,1) and N(3,1) distributions with mixing probabilities $p_1$ and $p_2 = 1 - p_1$. Graph the histogram of the sample with density superimposed, for $p_1 = 0.75$. Repeat with different values for $p_1$ and observe whether the empirical distribution of the mixture appears to be bimodal. Make a conjecture about the values of $p_1$ that produce bimodal mixtures.
+
+## Answer 3.11
+
+the probability density function of the normal location mixture is
+
+\[f(x) = p_1\frac{1}{\sqrt{2\pi}\sigma_1}e^{-\frac{(x_1-\mu_1)^2}{2\sigma_1^2}}+(1-p_1)\frac{1}{\sqrt{2\pi}\sigma_2}e^{-\frac{(x_2-\mu_2)^2}{2\sigma_2^2}}\]
+
+```{r}
+#p1=0.75
+n8 <- 1000
+x81 <- rnorm(n8,0,1)
+x82 <- rnorm(n8,3,1)
+p81 <- 0.75
+r81 <- sample(c(0,1), n8, replace = T, prob = c(1-p81,p81))
+X81 <- r81*x81 + (1-r81)*x82
+hist(X81,probability = T, col = 'lightblue', ylim = c(0,0.3))
+lines(density(X81), col = 'red')
+#p1 = 0.1
+p82 <- 0.1
+r82 <- sample(c(0,1), n8, replace = T, prob = c(1-p82,p82))
+X82 <- r82*x81 + (1-r82)*x82
+hist(X82,probability = T, col = 'lightblue', ylim = c(0,0.4))
+lines(density(X82), col = 'red')
+#p1 = 0.2
+p83 <- 0.2
+r83 <- sample(c(0,1), n8, replace = T, prob = c(1-p83,p83))
+X83 <- r83*x81 + (1-r83)*x82
+hist(X83,probability = T, col = 'lightblue', ylim = c(0,0.35))
+lines(density(X83), col = 'red')
+#p1 = 0.3
+p84 <- 0.3
+r84 <- sample(c(0,1), n8, replace = T, prob = c(1-p84,p84))
+X84 <- r84*x81 + (1-r84)*x82
+hist(X84,probability = T, col = 'lightblue', ylim = c(0,0.3))
+lines(density(X84), col = 'red')
+#p1 = 0.4
+p85 <- 0.4
+r85 <- sample(c(0,1), n8, replace = T, prob = c(1-p85,p85))
+X85 <- r85*x81 + (1-r85)*x82
+hist(X85,probability = T, col = 'lightblue', ylim = c(0,0.25))
+lines(density(X85), col = 'red')
+#p1 = 0.5
+p86 <- 0.5
+r86 <- sample(c(0,1), n8, replace = T, prob = c(1-p86,p86))
+X86 <- r86*x81 + (1-r86)*x82
+hist(X86,probability = T, col = 'lightblue', ylim = c(0,0.2))
+lines(density(X86), col = 'red')
+```
+
+According to symmetry, the values of $p_1$ that produce bimodal mixtures may between 0.2 to 0.8.
+
+## Question 3.12
+
+Simulate a continuous Exponential-Gamma mixture. Suppose that the rate parameter $\Lambda$ has $Gamma(r,\beta)$ distribution and Y has Exp($\Lambda$) distribution. That is, $(Y|\Lambda = \lambda)\sim f_Y(y|\lambda) = \lambda e^{-\lambda y}$. Generate 1000 random observations from this mixture with $r=4$ and $\beta = 2$.
+
+## Answer 3.12
+
+In fact, the probability density function of y is a Lomax distribution:
+
+\[f(y) = \frac{r\beta^r}{(\beta + y)^{r+1}},\ y>0\]
+
+```{r}
+n9 <- 1000
+r9 <- 4
+beta9 <- 2
+lambda9 <- rgamma(n9, r9, beta9)
+y9 <- rexp(lambda9)
+hist(y9, probability = T, col = 'lightblue')
+x9 <- seq(0,6,0.01)
+#添加理论密度曲线
+lines(x9,r9*beta9^r9/(beta9+x9)^(r9+1), col = 'red')
+```
+
+
+# Homework-2025.09.29
+
+## Question 6.4
+
+Write a function to compute a Monte Carlo estimate of the Beta(3,3) cdf, and use the function to estimate F(x) for x = 0.1, 0.2, ... , 0.9. Compare the estimates with the values returned by the pbeta function in R.
+
+## Answer 6.4
+
+```{r}
+#MC估计Beta(3,3)分布的CDF函数
+n <- 1000
+mcbeta <- function(x, n = 1000) {
+s1 <- rbeta(n, 3, 3)
+fbeta <- mean(s1 <= x)
+return(fbeta)
+}
+#要评估的x值
+x1 <- seq(0.1, 0.9, by = 0.1)
+#使用MC估计CDF
+y1 <- sapply(x1, mcbeta)
+#利用pbeta()函数计算精确值
+y2 <- pbeta(x1, 3, 3)
+#将比较结构绘制表格
+c1 <- data.frame(
+  x = x1,
+  MC = y1,
+  exact = y2,
+  Difference = y1 - y2
+)
+c1
+#计算平均绝对误差
+m1 <- mean(abs(c1$Difference))
+cat("平均绝对误差 (MAE):", m1, "\n")
+#可视化比较结果
+plot(x1, y2, type = "b", col = "blue", lwd = 2,xlab = "x", ylab = "F(x)", main = "Beta(3,3) CDF: mc vs exact",ylim = range(c(y1, y2)))
+points(x1, y1, type = "b", col = "red", lwd = 2, pch = 2)
+legend("topleft", legend = c("exact (pbeta)", "mc"),col = c("blue", "red"), lty = 1, pch = c(1, 2), bty = "n")
+```
+
+>由结果可知，MC估计与精确值较为接近，可以使用增大模拟次数的方法来减小误差，从而提高精确度。
+
+## Question 6.6
+
+In Example 6.7 the control variate approach was illustrated for Monte Carlo integration of
+
+\[\theta = \int^1_0 e^x dx\]
+
+Now consider the antithetic variate approach. Compute $Cov(e^U,e^{1-U})$ and $Var(e^U+e^{1-U})$, where $U\sim Uniform(0,1)$. What is the percent reduction in variance of $\hat \theta$ that can be achieved using antithetic variates(compared with simple MC)?
+
+## Answer 6.6
+
+```{r}
+#生成U(0,1)均匀分布随机数
+U <- runif(n)
+eU <- exp(U)
+e1_U <- exp(1-U)
+#计算cov(e^u,e^{1-u})
+cov <- cov(eU, e1_U)
+#对偶变量法
+eU_a <- eU + e1_U
+var_a <- var(eU_a) / 4  
+#蒙特卡洛法
+var_mc <- var(eU)
+# Percent reduction in variance
+per <- (var_mc - var_a) / var_mc * 100
+cat("Cov(e^U, e^(1-U)):", cov, "\n")
+cat("Var(e^U + e^(1-U)) (对偶变量法):", var_a, "\n")
+cat("Var(e^U) (蒙特卡洛法):", var_mc, "\n")
+cat("Percent reduction in variance:", per, "%\n")
+```
+
+>由此可以看出，由对偶变量法生成的样本方差比普通蒙特卡洛法方差要小得多。
+
+## Question 6.13
+
+Find two importance functions $f_1$ and $f_2$ that are supported on $(0,\infty)$ and are "close" to 
+
+\[g(x) = \frac{x^2}{\sqrt{2\pi}}e^{-x^2/2}, \ x>1.\]
+
+Which of your two importance functions should produce the smaller variance in estimating
+
+\[\int^\infty_1 \frac{x^2}{\sqrt{2\pi}}e^{-x^2/2} dx\]
+
+by importance sampling? Explain.
+
+## Answer 6.13
+
+由于$g(x) = x^2\Phi(x), \ x>1$, 其中$\Phi(x) = \frac{1}{\sqrt{2\pi}}e^{-x^2/2} \ x>1$。
+
+对g(x)求导，得$g'(x) = (2-x^2)\frac{xe^{-\frac{x^2}{2}}}{\sqrt{2\pi}}$，因此g(x)在$x = \sqrt{2}$时搭档最大值，即g(x)在定义域$(1,\infty)$上先增后减。
+
+（1）考虑伽马分布
+
+由于伽马分布的概率密度为
+
+\[f_\gamma(x;\alpha,\beta) = \frac{\beta^\alpha}{\Gamma(\alpha)}x^{\alpha-1}e^{-\beta x}, \ x>0\]
+
+若要与g(x)中$x^2$因子匹配，应令$\alpha -1 = 2$，即$\alpha = 3$。同时，当$\alpha>1$时，伽马分布在$x = \frac{\alpha-1}{\beta}$处取得峰值，因此$\beta = \sqrt{2}$;
+
+（2）考虑卡分布
+
+即为当$X \sim \chi^2(n)$时，$Y = \sqrt{X} \sim \chi(n)$。因此卡分布的概率密度为
+
+\[f(x;n) = \frac{2^{1-n/2}}{\Gamma(n/2)}x^{n-1}e^{-x^2/2}, \ x>0\]
+
+当自由度$n = 3$时，卡分布$f(x;3) = 2g(x)$。
+
+```{r}
+#g(x)
+g <- function(x){
+ (x^2/sqrt(2*pi))*exp(-x^2/2)
+}
+#f1
+f1 <- function(x){
+  dgamma(x,3,sqrt(2))
+}
+#f2
+f2 <- function(x){
+  2*(x^2/sqrt(2*pi))*exp(-x^2/2)
+}
+x <- seq(1,10,0.01)
+#可视化
+plot(x, g(x), type = "l", col = "black", lwd = 2,xlab = "x", ylab = "density", main = "g(x),f1(x),f2(x)",ylim = c(0,0.6))
+points(x, f1(x), type = "l", col = "blue", lwd = 2, pch = 2)
+points(x,f2(x),type = "l", col = "red", lwd = 2, pch = 2)
+legend("topright", legend = c("g(x)", "f1(x)","f2(x)"),col = c("black","blue", "red"), lty = 1, bty = "n")
+#重要性抽样估计
+is <- function(n = 10000){
+  x1 <- rgamma(n,3,sqrt(2))
+  w1 <- g(x1)/f1(x1)
+  est1 <- mean(w1)
+  var1 <- var(w1)/n
+  x2 <- sqrt(rchisq(n,3))
+  w2 <- g(x2)/f2(x2)
+  est2 <- mean(w2)
+  var2 <- var(w2)/n
+   list(est1 = est1,var1 = var1,est2 = est2,var2 = var2)
+}
+is(10000)
+```
+
+>由以上结果可以看出，$f_2$的估计方差更小。解释如下：
+
+>对于$f_1$而言，该伽马分布只有一次指数衰减项$e^{\sqrt{2}x}$，相比于$g(x)$的衰减项为$e^{-x^2/2}$，$f_1$的尾部衰减要慢得多；而对于$f_2$而言，该卡分布的概率密度函数与$g(x)$的概率密度函数完全成正比。
+
+>在重要性抽样中，估计量为：
+
+>\[\hat I = \frac{1}{n}\Sigma^n_{i=1}\frac{g(X_i)}{f(X_i)}, \ X_i \sim f\]
+
+>因此，方差为：
+
+>\[var(\hat I) = \frac{1}{n}(\int\frac{g(x)^2}{f(x)}dx - I^2)\]
+
+>其中，$I$为：
+
+>\[\int^\infty_1 \frac{x^2}{\sqrt{2\pi}}e^{-x^2/2} dx\]
+
+>当f(x)衰减比g(x)慢时，在尾部$\frac{g(x)^2}{f(x)}$可能非常大，导致积分增大，从而方差增大。
+
+>当f(x)与g(x)成比例时，其权重是一个常数，不依赖于x，因此方差为0。
+
+
+## Question (Monte Carlo experiment)
+
+(1) For $n = 10^4, 2 \times 10^4, 4 \times 10^4, 6 \times 10^4, 8 \times 10^4$, apply the fast sorting algorithm(R function sort) to randomly permuted numbers of $1,\dots,n$.
+
+(2) Use R function rbenchmark::benchmark to count computation time (with 1000 replications), denoted by an.
+
+(3) Regress $a_n$ on $t_n:=nlog(n)$, and graphically show the results (scatter plot and regression line).
+
+## Answer (Monte Carlo experiment)
+
+```{r}
+library(rbenchmark)
+n5 <- c(1e4,2e4,4e4,6e4,8e4)
+an <- numeric(5)
+tn <- numeric(5)
+#使用benchmark和sort函数进行计算时间和排序
+for (i in 1:5) {
+  n <- n5[i]
+  benchmark <- benchmark(
+    {x <- sample(n)
+  sort(x)},
+  replications = 1000
+  )
+  an[i] <- mean(benchmark$elapsed)
+  tn[i] <- n*log(n)
+}
+data <- data.frame(an = an, tn = tn)
+#进行回归分析
+regress <- lm(an~tn, data = data)
+summary(regress)
+#展示散点图及回归线
+plot(data$tn,data$an, xlab = 'tn=nlog(n)', ylab = 'an', main = 'regression an on tn', col = 'blue')
+abline(regress, col = 'red')
+```
+
+>由图像以及summary回归结果可以看出，该线性模型中$a_n$和$t_n$近似成正比，也就是说随着随机数列数目的增加，快速排序算法所需要的时间增大。
+
+# Homework-2025.10.13
+
+## Question 6.15
+
+Obtain the stratified importance sampling estimate in Example 6.14 and compare it with the result of Example 6.11.
+
+## Answer 6.15
+
+```{r}
+#the result of Example 6.11(the importance function estimate)
+rm(list = ls())
+m <- 10000
+g <- function(x){
+  exp(-x)/(1+x^2)*(x>0)*(x<1)
+}
+u1 <- runif(m)
+x1 <- -log(1-u1*(1-exp(-1)))
+fg1 <- g(x1)/(exp(-x1)/(1-exp(-1)))
+theta.hat1 <- mean(fg1)
+se1 <- sd(fg1)/sqrt(m)
+theta.hat1
+se1
+```
+
+
+```{r}
+#the result of Example 6.14(the stratified importance sampling estimate)
+k <- 5
+m <- 10000
+g <- function(x){
+  exp(-x)/(1+x^2)
+}
+est <- numeric(k)
+var <- numeric(k)
+for (i in 0:(k-1)) {
+  a <- i/k
+  b <- (i+1)/k
+  u2 <- runif(m/k)
+  x2 <- -log(exp(-a)-u2*(exp(-a)-exp(-b)))
+  fg2 <- g(x2)/(k*exp(-x2)/(1-exp(-1)))
+  est[i+1] <- mean(fg2)
+  var[i+1] <- var(fg2)/(m/k)
+}
+theta.hat2 <- sum(est)
+se2 <- sqrt(sum(var))
+theta.hat2
+se2
+```
+
+>根据以上结果我们观测到虽然该分层重要抽样方法使得方差大幅减小，但$\theta$的估计值有所出入，与教材中介绍的方法核对多次后仍然未发现错误原因，因此怀疑题目中建议的每层重要函数的选择可能不太准确，接下来对每层的重要函数进行修改。
+
+```{r}
+#amendment
+k <- 5
+m <- 10000
+g <- function(x){
+  exp(-x)/(1+x^2)
+}
+est <- numeric(k)
+var <- numeric(k)
+for (i in 0:(k-1)) {
+  a <- i/k
+  b <- (i+1)/k
+  u2 <- runif(m/k)
+  x2 <- -log(exp(-a)-u2*(exp(-a)-exp(-b)))
+  fg2 <- g(x2)/(exp(-x2)/(exp(-a)-exp(-b)))
+  est[i+1] <- mean(fg2)
+  var[i+1] <- var(fg2)/(m/k)
+}
+theta.hat2 <- sum(est)
+se2 <- sqrt(sum(var))
+theta.hat2
+se2
+```
+
+>修正后，得到了较为准确的$\theta$估计值，同时方差会比之前更小。
+
+## Question 7.3
+
+Plot the power curves for the t-test in Example 7.9 for sample sizes 10, 20, 30, 40, and 50, but omit the standard error bars. Plot the curves on the same graph, each in a different color or different line type, and include a legend. Comment on the relation between power and sample size.
+
+## Answer 7.3
+
+```{r}
+library(ggplot2)
+#sample size
+mu0 <- 500          
+sigma <- 100          
+mu <- seq(450, 650, 10)   
+M <- length(mu)
+m <- 2000         
+n <- c(10, 20, 30, 40, 50)  
+#power curves
+power_curve <- function(n) {
+  power <- numeric(M)
+  for (i in 1:M) {
+    mu1 <- mu[i]
+    pvalues <- replicate(m, {
+      x <- rnorm(n, mean = mu1, sd = sigma)
+      ttest <- t.test(x, alternative = "greater", mu = mu0)
+      ttest$p.value
+    })
+    power[i] <- mean(pvalues <= 0.05)
+  }
+  data.frame(mu = mu, power = power, n = factor(n))
+}
+df <- do.call(rbind, lapply(n, power_curve))
+#可视化
+p <- ggplot(df, aes(x = mu, y = power, color = n, linetype = n)) +
+  geom_line(linewidth = 1) +
+  geom_vline(xintercept = mu0, linetype = 2) +
+  geom_hline(yintercept = c(0, 0.05, 1), linetype = c(1, 3, 1)) +
+  scale_y_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.1)) +
+  labs(x = expression(theta),
+       y = "Empirical Power",
+       color = "Sample linewidth n",
+       linetype = "Sample linewidth n",
+       title = "Power curves for one-sided t-test (greater), mu0 = 500, sigma = 100") +
+  theme_bw(base_size = 12)
+print(p)
+```
+
+>由此可见:
+
+>当备择均值$\theta$接近500时，功效较低（约等于显著性水平 0.05）；
+
+>随着$\theta$增大（即偏离$\mu_0$越多），功效迅速升高并趋近 1；
+
+>样本量n越大，功效曲线越陡、上升越快，也就是说，较大的样本量能更快、更稳地检测出均值差异。
+
+## Question 7.6
+
+Suppose a 95% symmetric t-interval is applied to estimate a mean, but the sample data are non-normal. Then the probability that the confidence interval covers the mean is not necessarily equal to 0.95. Use a Monte Carlo experiment to estimate the coverage probability of the t-interval for random samples of $\chi^2(2)$ data with sample size n = 20. Compare your t-interval results with the simulation results in Example 7.4. (The t-interval should be more robust to departures from normality than the interval for variance.)
+
+## Answer 7.6
+
+```{r}
+n <- 20           
+alpha <- 0.05         
+m <- 100000      
+mu <- 2     
+t <- qt(1 - alpha/2, df = n - 1)  
+# Monte Carlo 模拟
+cover <- numeric(m)
+for (j in 1:m) {
+  x <- rchisq(n, df = 2)  
+  xb <- mean(x)
+  s <- sd(x)
+  L <- xb - t * s / sqrt(n)
+  U <- xb + t * s / sqrt(n)
+  cover[j] <- (L <= mu && mu <= U)   
+}
+# 覆盖概率与标准误差估计
+p.hat <- mean(cover)
+se    <- sqrt(p.hat * (1 - p.hat) / m)
+# 结果输出
+cat(sprintf("Sample size n = %d, Replicates m = %d\n", n, m))
+cat(sprintf("Estimated coverage probability = %.4f\n", p.hat))
+cat(sprintf("Monte Carlo standard error     = %.4f\n", se))
+cat(sprintf("Nominal 95%% confidence level   = 0.9500\n"))
+```
+
+>即 95% t-区间的实际覆盖率约为 0.92 ± 0.001，略低于理论值 0.95。
+
+>相比于Example 7.4 的正态分布方差区间的理论覆盖率0.95，该习题 7.6 的非正态$\chi^2(2)$分布的t区间实际覆盖率稍有欠缺。因为t区间是对称的，而$\chi^2$分布偏离对称，具有中卫的特点，进而导致实际覆盖率低于 0.95。
+
+>在轻度偏态数据下，t 区间对均值仍然相对稳健，但存在轻微欠覆盖。
+
+## Question 7.A
+
+Use Monte Carlo simulation to investigate whether the empirical Type I error rate of the t-test is approximately equal to the nominal significance level $\alpha$, when the sampled population is non-normal. The t-test is robust to mild departures from normality. Discuss the simulation results for the cases where the sampled population is (i) $\chi^2(1)$, (ii) Uniform(0,2), and (iii) Exponential (rate = 1). In each case, test $H_0:\mu = \mu_0 \ \ \ vs\ \ \  H_0:\mu \neq \mu_0$, where $\mu_0$ is the mean of $\chi^2(1)$, Uniform(0,2), and Exponential(1), respectively.
+
+## Answer 7.A
+
+```{r}
+alpha <- 0.05              
+n <- c(10,30,50) 
+m <- 50000        
+mu0 <- 1        
+#给定随机生成器，返回I型错误率与MC标准误
+type1_rate <- function(rgen, n, m, alpha, mu0) {
+  rej <- replicate(m, {
+    x <- rgen(n)
+    t.test(x, mu = mu0, alternative = "two.sided")$p.value < alpha
+  })
+  p.hat <- mean(rej)
+  se    <- sqrt(p.hat * (1 - p.hat) / m)
+  c(rate = p.hat, se = se)
+}
+# 三种非正态总体
+gens <- list(
+  `ChiSq(1)`     = function(k) rchisq(k, df = 1),
+  `Uniform(0,2)` = function(k) runif(k, min = 0, max = 2),
+  `Exponential(1)` = function(k) rexp(k, rate = 1)
+)
+# 逐个分布、逐个样本量计算
+res <- do.call(rbind, lapply(names(gens), function(name) {
+  rgen <- gens[[name]]
+  do.call(rbind, lapply(n, function(n) {
+    out <- type1_rate(rgen, n, m, alpha, mu0)
+    data.frame(Dist = name, n = n, Type1 = out["rate"], SE = out["se"])
+  }))
+}))
+# 输出结果表
+print(res, row.names = FALSE, digits = 4)
+cat(sprintf("\nNominal alpha = %.3f; Monte Carlo reps m = %d\n", alpha, m))
+cat("Interpretation: 当 Type1 接近 alpha（差异在几倍 SE 内）时，可认为 t 检验对该偏离正态的情形较稳健。\n")
+```
+
+> (1) 对称分布 (Uniform)
+
+>Type I 错误率 ≈ 0.05，几乎与理论值一致;
+
+>原因：因为均匀分布虽非正态，但对称、无偏，样本均值的分布依然接近对称;
+
+>说明：t 检验对对称轻度非正态分布非常稳健。
+
+> (2) 轻度偏态分布 (Exponential)
+
+>样本较小时 (𝑛=10)，Type I 错误率约为 0.1;
+
+>随 n 增大，错误率逐渐接近 0.05;
+
+>原因：指数分布偏态，$\bar x$的抽样分布偏离正态，但中央极限定理作用下，样本量越大，t 近似越好;
+
+>说明：t 检验对轻度偏态分布仍相当稳健。
+
+> (3) 极端偏态分布 ($\chi^2(1)$)
+
+>n=10 时显著高于 0.1，偏态使 t 分布近似失效；
+
+>n=50 时下降到接近 0.07，中央极限定理起作用;
+
+>说明：t 检验在样本量较小时对极度非正态分布不稳健，但随着样本量增加仍逐渐恢复正确的显著性水平。
+
+
+# Homework-2025.10.20
+
+## Question FWER & FDR &TPR
+
+Fo N = 1000 hypotheses, 950 are null and 50 are alternative. The p-value under any null hypothesis is uniformly distributed (use the R function runif), and the p-value under any alternative hypothesis follows the beta distrubution with paramater 0.1 and 1 (use the R function rbeta). Obtain Bonferroni adjusted p-values and B-H adjusted p-values. Calulate FWER, FDR, and TPR under nomial level $\alpha = 0.1$ for each of the two adjustment methods based on m = 10000 simulation replicates. You should output the 6 numbers to a $3\times 2$ table (column names: Bonferroni correction, B-H correction; row names: FEWR, FDR, TPR). Comment the results.
+
+## Answer for FERR & FDR & TPR
+
+```{r}
+N <- 1000
+m0 <- 950              
+m1 <- N - m0          
+alpha <- 0.1
+m <- 10000
+#two adjusted methods
+f <- function() {
+  pvals <- c(runif(m0), rbeta(m1, 0.1, 1))
+  p_bf <- p.adjust(pvals, method = "bonferroni")
+  p_bh   <- p.adjust(pvals, method = "BH")
+  data <- function(p_adj) {
+    reject <- p_adj <= alpha
+    R  <- sum(reject)           
+    FP <- sum(reject[1:m0])      
+    TP <- sum(reject[(m0+1):N])   
+    FWER <- as.numeric(FP > 0)         
+    FDR  <- if (R == 0) 0 else FP / R    
+    TPR  <- TP / m1                      
+    c(FWER = FWER, FDR = FDR, TPR = TPR)
+  }
+  c(data(p_bf), data(p_bh)) 
+}
+#table
+r_mat <- replicate(m, f())
+a_bf <- rowMeans(r_mat[1:3, , drop = FALSE])
+a_bh   <- rowMeans(r_mat[4:6, , drop = FALSE])
+table <- cbind("Bonferroni correction" = a_bf,
+             "B-H correction"       = a_bh)
+rownames(table) <- c("FWER", "FDR", "TPR")
+print(round(table, 4))
+```
+
+>FWER（族错误率）：至少出现一次误报(在950个真空中拒绝）的概率
+Bonferroni校正严格控制在$\alpha = 0.1$以下；
+BH不控制FWER，通常FWER会大于Bonferroni。
+
+>FDR（错误发现率）：在被拒绝的假设中，误报所占比例的期望
+BH设计目标即控制 $FDR \leq \alpha$（约 0.1 左右）；
+Bonferroni 很保守，FDR 往往更低。
+
+>TPR（真阳性率）：50 个备择中被正确拒绝的比例
+由于备择p值$\sim Beta(0.1,1)$极度偏向0，BH的TPR通常显著高于Bonferroni；
+Bonferroni 用阈值 $\alpha/N(\approx 1e-4)$非常苛刻，TPR明显偏低；BH更宽松，能检验出更多真阳性。
+
+## Question Exercises 8.4
+
+Refer to the air-conditioning data set aircondit provided in the boot package. The 12 observation are the times in hours between failures of air-conditioning equipment [68,Example 1.1]:
+
+\[3,5,7,18,43,85,91,98,100,130,230,487.\]
+
+Assume that the times between failures follow an exponential model $Exp(\lambda)$. Obtain the MLE of the hazard rate $\lambda$ and use bootstrap to estimate the bias and standard error of the estimate.
+
+## Answer for Exercises 8.4
+
+似然函数为：
+
+\[l(\lambda|x) = \lambda^ne^{-\Sigma^n_{i=1}x_i}\]
+
+取对数：
+
+\[L(\lambda|x) = nln(\lambda) - \lambda\Sigma^n_{i=1}x_i\]
+
+\[\frac{\partial L}{\partial \lambda} = \frac{n}{\lambda} - \Sigma^n_{i=1}x_i\]
+
+$\lambda$的MLE为：
+
+\[\hat \lambda = \frac{n}{\Sigma^n_{i=1}x_i}\]
+
+```{r}
+library(boot)
+x <- c(3, 5, 7, 18, 43, 85, 91, 98, 100, 130, 230, 487)
+n <- length(x)
+#theta的估计值
+lambda_hat <- n / sum(x) 
+B <- 10000
+#Bootstrap
+lambda_est <- function(data, sample) {
+  d <- data[sample]
+  length(d) / sum(d)  
+}
+lambda_boot <- replicate(B, lambda_est(x, sample.int(n, n, replace = TRUE)))
+#Bootstrap估计的偏差和标准误差
+bias <- mean(lambda_boot) - lambda_hat
+se <- sd(lambda_boot)
+#输出结果
+cat("MLE (lambda_hat) =", lambda_hat, "\n")
+cat("Bias (bootstrap) =", bias, "\n")
+cat("SE (bootstrap) =", se, "\n")
+```
+
+
+## Question Exercises 8.7
+
+Refer to Excercise 8.6. Efron and Tibshirani discuss the following example [91, Chapter 7]. The five-dimensional scores data have a $5\times 5$ covariance matrix $\Sigma$, with positive eigenvalues $\lambda_1 > \cdots >\lambda_5$. In principal components analysis,
+
+\[\theta = \frac{\lambda_1}{\Sigma^5_{j=1}\lambda_j}\]
+
+measures the proportion of variance explained by the first principal component. Let$\hat \lambda_1 > \cdots >\hat \lambda_5$ be the eigenvalues of $\hat \Sigma$, where $\hat \Sigma$ is the MLE of $\Sigma$. Compute the sample estimate
+
+\[\hat \theta = \frac{\hat \lambda_1}{\Sigma^5_{j=1}\hat \lambda_j}\]
+
+of $\theta$. Use bootstrap to estimate the bias and standard error of $\hat \theta$.
+
+## Answer for Exercises 8.7
+
+```{r}
+library(bootstrap) 
+scor <- as.data.frame(bootstrap::scor)
+#theta估计值
+theta_hat <- {
+  ev <- eigen(cov(scor))$values  
+  ev[1] / sum(ev)
+}
+#Bootstrap
+B <- 5000    
+pc1 <- function(d) {
+  ev <- eigen(stats::cov(d))$values
+  ev[1] / sum(ev)
+}
+boot_out <- boot::boot(
+  data = scor,
+  statistic = function(data, i) pc1(data[i, , drop = FALSE]),
+  R = B
+)
+#Bootstrap估计的偏差和标准误差
+bias_hat <- mean(boot_out$t) - boot_out$t0
+se_hat   <- stats::sd(boot_out$t)
+cat(sprintf("theta_hat = %.6f\nbias_hat  = %.6f\nse_hat    = %.6f\n",
+            theta_hat, bias_hat, se_hat))
+#Bootstrap置信区间
+boot::boot.ci(boot_out, type = c("basic","perc","bca"))
+```
+
+
+# Homework-2025.10.27
+
+## Question 8.8
+
+Refer to Exercise 8.7. Obtain the jackknife estimates of bias and standard error of $\hat\theta$.
+
+## Answer for 8.8
+
+```{r}
+library(bootstrap)
+scor <- as.data.frame(bootstrap::scor)
+theta_fun <- function(X){
+  ev <- eigen(cov(X))$values
+  ev[1] / sum(ev)
+}
+X <- as.matrix(scor)
+n <- nrow(X)
+# theta估计
+theta_hat <- theta_fun(X)
+# jackknife重采样
+theta_scor <- sapply(1:n, function(i) theta_fun(X[-i, , drop = FALSE]))
+theta_jack <- mean(theta_scor)
+# jackknife 偏差估计与标准误差
+bias_jack <- (n - 1) * (theta_jack - theta_hat)                  
+se_jack   <- sqrt((n - 1) / n * sum((theta_scor - theta_jack)^2)  )                                 
+# 输出结果
+cat(sprintf("Jackknife偏差估计 = %.6f\n", bias_jack))
+cat(sprintf("Jackknife标准误差 = %.6f\n", se_jack))
+
+```
+
+
+## Question 8.11
+
+In Example 8.17, leave-one-out (n-fold) cross validation was used to select the best fitting model. Use leave-two-out validation to compare the models.
+
+## Answer for 8.11
+
+```{r}
+library(DAAG)
+data(ironslag)
+n <- nrow(ironslag) 
+pairs_idx <- combn(n, 2, simplify = FALSE)
+e1 <- e2 <- e3 <- e4 <- numeric(0)
+# leave-two-out 循环
+for (idx in pairs_idx) {
+  train <- ironslag[-idx, ]
+  test  <- ironslag[idx, ]
+  # Model 1: 直线 y ~ x
+  m1 <- lm(magnetic ~ chemical, data = train)
+  yhat1 <- predict(m1, newdata = test)
+  e1 <- c(e1, test$magnetic - yhat1)
+  # Model 2: 二次项 y ~ x + x^2
+  m2 <- lm(magnetic ~ chemical + I(chemical^2), data = train)
+  yhat2 <- predict(m2, newdata = test)
+  e2 <- c(e2, test$magnetic - yhat2)
+  # Model 3: log(y) ~ x
+  m3 <- lm(log(magnetic) ~ chemical, data = train)
+  yhat3 <- exp(predict(m3, newdata = test))
+  e3 <- c(e3, test$magnetic - yhat3)
+  ## Model 4: log(y) ~ log(x)
+  m4 <- lm(log(magnetic) ~ log(chemical), data = train)
+  yhat4 <- exp(predict(m4, newdata = test))
+  e4 <- c(e4, test$magnetic - yhat4)
+}
+# 均方预测误差
+mse <- c(
+  M1_linear   = mean(e1^2),
+  M2_quadratic= mean(e2^2),
+  M3_log_y    = mean(e3^2),
+  M4_loglog   = mean(e4^2)
+)
+print(mse)
+# 最优模型
+best_model <- names(mse)[which.min(mse)]
+cat("Best (leave-two-out CV) model is:", best_model, "\n")
+```
+
+```{r}
+# 拟合二次模型
+L2 <- lm(magnetic ~ chemical + I(chemical^2), data = ironslag)
+# 查看系数
+summary(L2)
+coef(L2)
+# 输出结果
+cat(sprintf("Fitted equation (L2):  ŷ = %.5f %+ .5f·X %+ .5f·X^2\n",
+            coef(L2)[1], coef(L2)[2], coef(L2)[3]))
+```
+
+```{r, fig.width=7, fig.height=7}
+# 可视化
+par(mfrow = c(2,2))
+plot(L2) 
+par(mfrow = c(1,1))
+```
+
+## Question 8.A
+
+Conduct a Monte Carlo study to estimate the coverage probabilities of the standard normal bootstrap confidence interval, the basic bootstrap confidence interval, and the percentile confidence interval. Sample from a normal population and check the empirical coverage rates for the sample mean. Find the proportion of times that the confidence intervals miss on the left, and the proportion of times that the confidence intervals miss on the right.
+
+## Answer for 8.A
+
+```{r}
+mu    <- 0           
+sigma <- 1           
+n     <- 20           
+alpha <- 0.05         
+B     <- 1000        
+NSIM  <- 2000        
+# 返回三类CI
+one_run_cis <- function(x, alpha = 0.05, B = 1000){
+  th_hat <- mean(x)
+  boot_means <- replicate(B, mean(sample(x, replace = TRUE)))
+  se_boot <- sd(boot_means)
+  z <- qnorm(c(alpha/2, 1 - alpha/2))
+  # 标准正态 bootstrap CI
+  ci_norm <- th_hat + z * se_boot
+  # 百分位数 CI
+  probs <- c(alpha/2, 1 - alpha/2)
+  ci_perc <- as.numeric(quantile(boot_means, probs = probs, names = FALSE))
+  # basic CI  (反转的百分位法)
+  ci_basic <- 2 * th_hat - rev(ci_perc)
+  rbind(norm = ci_norm,
+        basic = ci_basic,
+        perc  = ci_perc)
+}
+# Monte Carlo 循环
+cover <- matrix(0, nrow = 3, ncol = NSIM,
+                  dimnames = list(c("norm","basic","perc"), NULL))
+miss_L <- cover * 0
+miss_R <- cover * 0
+lenCI <- cover * 0
+for (s in 1:NSIM) {
+  x <- rnorm(n, mean = mu, sd = sigma)
+  CIs <- one_run_cis(x, alpha = alpha, B = B)  # 3 x 2 matrix [lower, upper]
+  lower <- CIs[,1]; upper <- CIs[,2]
+  cover[,s] <- (lower <= mu) & (mu <= upper)
+  miss_L[,s] <- (upper < mu)
+  miss_R[,s] <- (lower > mu)
+  lenCI[,s] <- upper - lower
+}
+
+# 输出结果
+res <- cbind(
+  coverage = rowMeans(cover),
+  miss_left  = rowMeans(miss_L),
+  miss_right = rowMeans(miss_R),
+  avg_length = rowMeans(lenCI)
+)
+print(round(res, 4))
+```
+
+
+## Qusetion
+
+Suppose the population has the exponential distribution with rate $\lambda$, then the MLE of $\lambda$ is $\lambda = \bar X$, when $\bar X$ is the sample mean. It can be derived that the expectation of $\lambda$ is $\lambda n/(n-1)$, so that the estimation bias is $\lambda/(n-1)$. The standard error of $\hat \lambda$ is $\lambda n/[(n-1)\sqrt{n-2}]$. Conduct a simulation study to verify the performance of the bootstrap method.
+
+The true value of $\lambda = 2$.
+
+The sample size $n = 5,10,20$.
+
+The number of bootstrap replicates $B = 1000$.
+
+Repeat simulations for $m = 1000$ times.
+
+Compare the mean bootstrap bias and bootstrap standard error with the theoretial ones. Comment on the results.
+
+## Answer
+
+```{r}
+lambda <- 2
+ns   <- c(5, 10, 20)
+B    <- 1000   
+m    <- 1000  
+alpha <- 0.05  
+# bootstrap 偏差和SE
+one_boot <- function(x, B = 1000){
+  lamhat <- 1/mean(x)
+  boots  <- replicate(B, 1/mean(sample(x, replace = TRUE)))
+  list(lamhat = lamhat,
+       bias_boot = mean(boots) - lamhat,
+       se_boot   = sd(boots))
+}
+# 理论值
+theory_vals <- function(n, lambda){
+  bias_th <- lambda/(n - 1)
+  se_th   <- lambda * n / ((n - 1) * sqrt(n - 2))
+  c(bias_th = bias_th, se_th = se_th)
+}
+# Monte Carlo
+res <- lapply(ns, function(n){
+  lamhat_MC  <- numeric(m)
+  bias_boots <- numeric(m)
+  se_boots   <- numeric(m)
+  for (i in 1:m){
+    x <- rexp(n, rate = lambda)
+    ob <- one_boot(x, B = B)
+    lamhat_MC[i]  <- ob$lamhat
+    bias_boots[i] <- ob$bias_boot
+    se_boots[i]   <- ob$se_boot
+  }
+  th   <- theory_vals(n, lambda)
+  data.frame(
+    n = n,
+    bias_theory = th["bias_th"],
+    se_theory   = th["se_th"],
+    boot_bias_mean = mean(bias_boots),
+    boot_se_mean   = mean(se_boots),
+    MC_bias = mean(lamhat_MC) - lambda,
+    MC_se   = sd(lamhat_MC)
+  )
+})
+res <- do.call(rbind, res)
+print(round(res, 4))
+```
+
+
+# Homework-2025.11.03
+
+## Question 10.3
+
+Implement the two-sample Cramer-von Mises test for equal distributions as a permutation test using. Apply the test to the data in Examples 10.1 and 10.2.
+
+## Answer 10.3
+
+```{r}
+#定义Cramer-von Mises统计量W^2
+cvm <- function(x, y) {
+  n <- length(x)
+  m <- length(y)
+  z <- c(x, y)
+  rk <- rank(z, ties.method = "average") 
+  rx <- sort(rk[seq_len(n)])
+  ry <- sort(rk[n + seq_len(m)])
+  U  <- n * sum((rx - seq_len(n))^2) + m * sum((ry - seq_len(m))^2)
+  W2 <- U / (n * m * (n + m)) - (4 * m * n - 1) / (6 * (m + n))
+  return(W2)
+}
+#置换检验
+cvm_perm <- function(x, y, R = 999) {
+  n <- length(x)
+  m <- length(y)
+  N <- n + m
+  z <- c(x, y)
+  W0 <- cvm(x, y)       
+  reps <- numeric(R)
+  for (i in seq_len(R)) {
+    k  <- sample.int(N, n, replace = FALSE) 
+    x1 <- z[k]
+    y1 <- z[-k]
+    reps[i] <- cvm(x1, y1)
+  }
+  p <- mean(c(W0, reps) >= W0)  
+  hist(reps, freq = FALSE, breaks = "Scott",main = "", xlab = sprintf("W^2 (p = %.3f)", p))
+  abline(v = W0, col = 'red', lwd = 2)   
+  list(statistic = W0, p.value = p, replicates = reps)
+}
+#soybean vs linseed
+data(chickwts)
+x <- sort(subset(chickwts, feed == "soybean", select = weight, drop = TRUE))
+y <- sort(subset(chickwts, feed == "linseed",  select = weight, drop = TRUE))
+#运行
+res <- cvm_perm(x, y, R = 999)
+res$statistic
+res$p.value
+```
+
+
+## Question 10.7
+
+The Count 5 test for equal variance in Section 7.4 is based on the maximum number of extreme points. Example 7.15 shows that the Count 5 criterion is not applicable for unequal sample sizes. Implement a permutation test for equal variance based on the maximum number of extreme points that applies when sample sizes are not necessarily equal. Repeat Example 7.15 using the permutation test.
+
+## Answer 10.7
+
+```{r}
+#中心化
+count5 <- function(x, y) {
+  x <- x - mean(x)
+  y <- y - mean(y)
+  ex_x <- sum(x < min(y)) + sum(x > max(y))
+  ex_y <- sum(y < min(x)) + sum(y > max(x))
+  max(ex_x, ex_y) 
+}
+#置换检验
+count5_perm <- function(x, y, R = 999) {
+  n <- length(x)
+  m <- length(y)
+  N <- n + m
+  z <- c(x, y)
+  T0 <- count5(x, y)
+  reps <- numeric(R)
+  for (i in seq_len(R)) {
+    k  <- sample.int(N, n, replace = FALSE)
+    x1 <- z[k]
+    y1 <- z[-k]
+    reps[i] <- count5(x1, y1)
+  }
+  pval <- mean(c(T0, reps) >= T0)
+  list(statistic = T0, p.value = pval, replicates = reps)
+}
+#用置换检验重复Example 7.15
+alphahat <- function(n1, n2, m = 1000, R = 999, alpha = 0.05) {
+  mean(replicate(m, {
+    x <- rnorm(n1, 0, 1)
+    y <- rnorm(n2, 0, 1)
+    p <- count5_perm(x, y, R = R)$p.value
+    p <= alpha
+  }))
+}
+## n1 = 20, n2 = 30
+alphahat1 <- alphahat(20, 30, m = 2000, R = 999, alpha = 0.05)
+alphahat1
+## n1 = 20, n2 = 50
+alphahat2 <- alphahat(20, 50, m = 2000, R = 999, alpha = 0.05)
+alphahat2
+```
+
+
+## Question
+
+Prove that the stationary distribution of the M-H sampler with proposal distribution g(r|s) is the target distribution f(x) in the CONTINUOUS case.
+
+## Answer
+
+要证明目标分布$f(x)$是M-H采样器的平稳分布，需要证明马尔可夫链满足关于$f(x)$的详细平衡条件：
+
+\[f(s)K(s, r) = f(r)K(r, s)\]
+
+M-H算法的接受概率为：
+
+\[\alpha(s,r) = \min\left\{1, \frac{f(r)g(s|r)}{f(s)g(r|s)}\right\}\]
+
+转移核为：
+
+\[K(r, s) = I(s\neq r)g(s|r)\alpha(r, s) + I(s=r)\left[1-\int\alpha(r,s)g(s|r)\right]\]
+
+代入转移核（当$s\neq r$时），详细平衡条件可简化为：
+
+\[f(s)g(r|s)\alpha(s,r) = f(r)g(s|r)\alpha(r,s)\]
+
+下证明：
+
+$1^\circ$ 当$\frac{f(r)g(s|r)}{f(s)g(r|s)} \geq 1$时，$\alpha(s, r) = 1$，$\alpha(r, s) = \frac{f(s)g(r|s)}{f(r)g(s|r)}$,
+
+左边：
+\[f(s)g(r|s)\alpha(s, r) = f(s)g(r|s) \cdot 1 = f(s)g(r|s)\]
+
+右边：
+\[f(r)g(s|r)\alpha(r, s) = f(r)g(s|r) \cdot \frac{f(s)g(r|s)}{f(r)g(s|r)} = f(s)g(r|s)\]
+
+因此，左边等于右边，满足详细平衡条件。
+
+$2^\circ$ 当$\frac{f(r)g(s|r)}{f(s)g(r|s)} < 1$时，$\alpha(s, r) = \frac{f(r)g(s|r)}{f(s)g(r|s)}$，反向接受概率：$\alpha(r, s) = 1$
+
+左边：
+
+\[f(s)g(r|s)\alpha(s, r) = f(s)g(r|s) \cdot \frac{f(r)g(s|r)}{f(s)g(r|s)} = f(r)g(s|r)\]
+
+右边：
+
+\[f(r)g(s|r)\alpha(r, s) = f(r)g(s|r) \cdot 1 = f(r)g(s|r)\]
+
+左边等于右边，满足详细平衡条件。
+
+因此综上所述，马尔可夫链关于$f(x)$是可逆的，且$f(x)$是M-H采样器的平稳分布。
+
+
+# Homework-2025.11.10
+
+## Question 11.6
+
+Implement a random walk Metropolis sample for generating the standard Laplace distribution. For the increment, simulate from a normal distribution. Compare the chains generated when different variances are used for the proposal distribution. Also, compute the acceptance rates of each chain.
+
+## Answer 11.6
+
+```{r}
+library(coda)
+#目标分布：Laplace(0,1)，pdf 正比于 exp(-|x|)
+dlap_std <- function(x, log = TRUE){
+  lp <- -abs(x) - log(2)   # log pdf
+  if (log) return(lp) else return(exp(lp))
+}
+#随机游走 Metropolis（正态增量）
+rwmet_laplace <- function(n_iter, sigma, x0 = 0){
+  x <- numeric(n_iter)
+  x[1] <- x0
+  acc <- 0L
+  for (t in 2:n_iter){
+    prop <- x[t-1] + rnorm(1, 0, sigma)
+    log_alpha <- dlap_std(prop, TRUE) - dlap_std(x[t-1], TRUE) # 对称proposal
+    if (log(runif(1)) < log_alpha){ 
+      x[t] <- prop
+      acc <- acc + 1L
+    } 
+    else x[t] <- x[t-1]
+  }
+  list(samples = x, acc_rate = acc/(n_iter-1))
+}
+#多条链，监控 Gelman–Rubin
+run <- function(sigmas = c(0.2, 1, 3, 8), n_chains = 4, inits = c(-10,-2,3,10),n_iter = 10000, burn = 2000){
+  stopifnot(length(inits) >= n_chains)
+  out <- list()
+  for (s in sigmas){
+    chains <- vector("list", n_chains)
+    accs   <- numeric(n_chains)
+    for (j in seq_len(n_chains)){
+      res <- rwmet_laplace(n_iter, sigma = s, x0 = inits[j])
+      chains[[j]] <- mcmc(res$samples[(burn+1):n_iter])
+      accs[j] <- res$acc_rate
+    }
+    mlist <- mcmc.list(chains)
+    gd <- gelman.diag(mlist, autoburnin = FALSE)
+    ess <- effectiveSize(mlist)
+    out[[as.character(s)]] <- list(
+      mlist = mlist,
+      accept_by_chain = accs,
+      accept_mean = mean(accs),
+      Rhat = gd$psrf[1,1],
+      ESS_total = sum(ess)
+    )
+    cat(sprintf("\n[RW-Metropolis] sigma=%.2f | mean acc=%.3f | Rhat=%.3f | ESS(total)=%d\n",
+                s, mean(accs), out[[as.character(s)]]$Rhat, round(sum(ess))))
+  }
+  invisible(out)
+}
+#运行并比较不同 proposal 方差
+res11_6 <- run(sigmas = c(0.1, 0.5, 1.5, 3, 7),
+                                  n_chains = 4, n_iter = 12000, burn = 2000)
+```
+
+>结果分析
+
+| sigma | 典型接受率 | Rhat(期望)   | 现象与结论                       |
+| ----- | ----- | ---------- | --------------------------- |
+| 0.1   | ~0.95 | ≈1.00–1.05 | 步子太小，几乎都接受，但移动慢，自相关强；ESS 偏小 |
+| 0.5   | ~0.80 | ≈1.00      | 仍偏小，相关较强；ESS 提升但不极佳         |
+| 1.5   | ~0.60 | ≈1.00      | 已较平衡；ESS 明显提升               |
+| 3     | ~0.40 | ≈1.00      | **最有效率区间**，通常 ESS 最高或接近最高   |
+| 7     | ~0.20 | ≈1.00      | 步子太大，拒绝增多；ESS 回落            |
+
+
+## Question 11.10
+
+This example appears in [41]. Consider the bivariate density 
+
+\[f(x,y) \propto (^n_x) y^{x+a-1}(1-y)^{n-x+b-1}, \ x= 0,1,\cdots,n, \ 0\leq y\leq 1.\]
+
+It can be shown that for fixed a,b,n, the conditional distributions are Binomial(n,y) and Beta(x+a,n-x+b). Use the Gibbs sampler to generate a chain with target joint density f(x,y).
+
+## Answer 11.10
+
+```{r}
+library(coda)
+#Gibbs 采样器 
+gibbs <- function(n_iter, n, a, b, x0, y0){
+  x <- integer(n_iter)
+  y <- numeric(n_iter)
+  x[1] <- x0; y[1] <- y0
+  for (t in 2:n_iter){
+    x[t] <- rbinom(1, size = n, prob = y[t-1])
+    y[t] <- rbeta(1, shape1 = x[t] + a, shape2 = n - x[t] + b)
+  }
+  list(x = x, y = y)
+}
+
+#多链 + Gelman–Rubin 
+run <- function(n = 20, a = 2, b = 3,n_chains = 4,inits_xy = list(c(0,0.01), c(n,0.99), c(1,0.2), c(n-1,0.8)), n_iter = 10000, burn = 2000){
+  stopifnot(length(inits_xy) >= n_chains)
+  Xlist <- Ylist <- vector("list", n_chains)
+  for (j in seq_len(n_chains)){
+    ini <- inits_xy[[j]]
+    res <- gibbs(n_iter, n,a,b, x0 = ini[1], y0 = ini[2])
+    Xlist[[j]] <- mcmc(res$x[(burn+1):n_iter])
+    Ylist[[j]] <- mcmc(res$y[(burn+1):n_iter])
+  }
+  Xml <- mcmc.list(Xlist); Yml <- mcmc.list(Ylist)
+  Rhat_x <- gelman.diag(Xml, autoburnin = FALSE)$psrf[1,1]
+  Rhat_y <- gelman.diag(Yml, autoburnin = FALSE)$psrf[1,1]
+  ess_x <- sum(effectiveSize(Xml)); ess_y <- sum(effectiveSize(Yml))
+  cat(sprintf("\n[Gibbs] n=%d, a=%d, b=%d | Rhat_x=%.3f, Rhat_y %.3f | ESS_x=%d ESS_y=%d\n", n,a,b, Rhat_x, Rhat_y, round(ess_x), round(ess_y)))
+  list(X = Xml, Y = Yml, Rhat_x = Rhat_x, Rhat_y = Rhat_y)
+}
+#运行
+res <- run(n = 20, a = 2, b = 3, n_chains = 4, n_iter = 12000, burn = 2000)
+#合并四条链样本做对照
+x_all <- do.call(c, res$X)
+y_all <- do.call(c, res$Y)
+mean(y_all); var(y_all)   # 约 0.4 和 0.04
+mean(x_all); var(x_all)   # 约 8   和 20
+cor(x_all, y_all)         # 正相关，通常 > 0
+```
+
+>由此可见，经验均值非常接近理论均值$E[Y] = 0.4$，$E[X] = 8$。
+
+## Question
+
+考虑模型$P(Y=1|x_1,x_2,x_3) = \frac{1}{1+e^{-(a+b_1x_1+b_2x_2+b_3x_3)}}$，$x_1\sim Poi(1)$，$x_2 \sim Exp(1)$，$x_3 \sim B(1,0.5)$.
+
+(1)写一个R函数实现以下功能![](/Users/liuyihan/Documents/研究生/统计计算/作业/A-SA25204163-2025-11-10/P11.jpg)，其输入值为$N,b_1,b_2,b_3,f_0$，输出值为$\alpha$.
+
+(2)调用该函数，输入值为$N = 10^6, b_1 = 1, b_2 = 1, b_3 = -1, f_0 = 0.1, 0.01, 0.001, 0.0001$.
+
+(3)画出$-\log f_0$ v.s. $\alpha$散点图。
+
+## Answer
+
+```{r}
+#I(s) = E_{X2~Exp(1)}[ logistic(s + X2) ]
+I <- function(s) {
+  exp(s) * log1p(exp(-s))   # 数值稳定：log1p(x)=log(1+x)
+}
+#给定alpha，计算 p(alpha) = E[logistic(alpha + x1 + x2 - x3)]
+expected_prob <- function(alpha, K = 30L) {
+  k  <- 0:K
+  pk <- dpois(k, lambda = 1)
+  tail <- 1 - ppois(K, lambda = 1)        
+  term <- 0.5 * (I(alpha + k) + I(alpha + k - 1))
+  sum(pk * term) + tail * tail_correction(alpha, K)
+}
+tail_correction <- function(alpha, K) {
+  0.5 * (I(alpha + (K + 1)) + I(alpha + (K + 1) - 1))
+}
+#求根：g(alpha) = E[logistic(…)] - f0 = 0
+solve_alpha <- function(f0, K = 30L, tol = 1e-10) {
+  g <- function(a) expected_prob(a, K) - f0
+  ## 单调递增，扩展区间直至异号
+  lo <- -50; hi <- 50
+  while (g(lo) > 0) lo <- lo - 50
+  while (g(hi) < 0) hi <- hi + 50
+  uniroot(g, c(lo, hi), tol = tol, maxiter = 1e4)$root
+}
+#计算并画 -log(f0) vs alpha
+run_and_plot <- function(f0_vec = c(1e-1, 1e-2, 1e-3, 1e-4),
+                         K = 30L) {
+  alphas <- vapply(f0_vec, solve_alpha, numeric(1), K = K)
+  df <- data.frame(f0 = f0_vec,alpha = alphas,neglogf0 = -log(f0_vec))
+  print(df, row.names = FALSE)
+  op <- par(mar = c(4,4,1,1))
+  plot(df$alpha, df$neglogf0, pch = 19,xlab = expression(alpha), ylab = expression(-log(f[0])))
+  fit <- lm(neglogf0 ~ alpha, df)
+  abline(fit, col = "steelblue", lwd = 2)
+  legend("topleft",c("Numeriacl points", "Linear regression fitting"),pch = c(19, NA), lty = c(NA, 1), col = c("black", "steelblue"), bty = "n")
+  par(op)
+  invisible(list(df = df, fit = fit))
+}
+#运行
+res <- run_and_plot(f0_vec = c(1e-1, 1e-2, 1e-3, 1e-4), K = 30L)
+#打印 -log(f0) = a + b*alpha 的回归系数
+coef(res$fit)
+```
+
+
+# Homework-2025.11.17
+
+## Question 11.4
+
+Refer to the Bayesian prediction application in Example 11.3, with the Geometric(p) survival model. Prove that the derived parameter $\psi(p) = \frac{p}{1-p}$ does not depend on attained age of the individual in this model. (This is not true in general for other models.) 
+
+## Answer 11.4
+
+在例11.3中，考虑几何生存模型，其中生存时间T服从几何分布：
+
+\[P(T = k) = p^k(1-p), \ k = 0,1,2,\dots\]
+
+设剩余寿命为$R = T-t, \ T\ge t$，由于几何分布具有无记忆性，即
+
+\[P(R=r|T \ge t) = \frac{P(T = t + r)}{P(T\ge t)} = \frac{p^{t+r}(1-p)}{p^t} = p^r(1-p).\]
+
+因此，剩余寿命R也服从几何分布，参数为p，其期望值为：
+
+\[E[R] = \Sigma^\infty_{r=0}rp^r(1-p) = \frac{p}{1-p}.\]
+
+所以期望剩余寿命$\psi(p) = \frac{p}{1+p}$不依赖于个体已到达的年龄t。
+
+总结：这一性质是由于几何分布的无记忆性导致的，对于其他生存模型，无记忆性通常不成立，因此期望剩余寿命会依赖于已达到的年龄，通常会随着t的改变而改变。
+
+## Question 14.1
+
+Use the simplex algorithm to solve the following problem:
+
+Minimize $4x + 2y + 9z$ subject to
+
+\[2x + y + z \leq 2\]
+
+\[x - y + 3z \leq 3\]
+
+\[x \ge 0 , \ y\ge 0, \ z\ge 0.\]
+
+## Answer 14.1
+
+```{r}
+library(lpSolve)
+abc <- c(4, 2, 9)
+matrix <- matrix(c(2, 1, 1, 1, -1, 3), nrow = 2, byrow = TRUE)
+dir<- c("<=", "<=")
+rhs <- c(2, 3)
+result <- lp(direction = "min", objective.in = abc, const.mat = matrix, const.dir = dir, const.rhs = rhs)
+cat("状态:", ifelse(result$status == 0, "找到最优解", "未找到最优解"), "\n")
+cat("最优值 (最小化目标函数):", result$objval, "\n")
+cat("最优解 (x, y, z):", result$solution, "\n")
+```
+
+
+## Question
+
+设$X_1, \cdots, X_n \sim i.i.d.  Exp(\lambda)$，因为某种原因，只知道$X_i$落在区间$(u_i,v_i)$，其中$u_i < v_i$非随机，区间删失数据。
+
+（1）试分别直接极大化观测数据的似然函数，与采用EM算法求解$\lambda$的MLE。证明EM算法收敛于观测数据的MLE，且收敛有线性速度。
+
+（2）设$(u_i,v_i), i=1,\cdots,10$的观测值为$(11,12),(8,9),(27,28),(13,14),(16,17),(0,1),(23,24),(10,11),(24,25),(2,3)$，试分别用R语言编程实现EM算法和Newton-Raphson算法并比较结果。
+
+（3）数值比较两个算法的收敛速度。
+
+## Answer
+
+### (1)
+
+**1、观测数据的似然函数**
+
+对于区间删失数据，似然函数为：
+
+\[L_{obs}(\lambda) = \Pi^n_{i=1}(e^{-\lambda u_i}-e^{-\lambda v_i})\]
+
+对数似然函数为:
+
+\[l_{obs}(\lambda) = \Sigma^n_{i=1}log(e^{-\lambda u_i}-e^{-\lambda v_i}) = -\lambda\Sigma u_i + \Sigma^n_{i=1}log(1-e^{-\lambda w_i}),\ w_i = v_i - u_i > 0\]
+
+\[l_{obs}^{'}(\lambda) = -\Sigma u_i + \Sigma^n_{i=1}\frac{w_i}{e^{\lambda w_i}-1},\ \ l_{obs}^{''}(\lambda) = -\Sigma^n_{i=1}\frac{w_i^2e^{\lambda w_i}}{(e^{\lambda w_i }-1)^2}<0\]
+
+因此$l(\lambda)$为严格凹函数，得分方程$\Sigma^n_{i=1}\frac{w_i}{e^{\lambda w_i}-1} = \Sigma^n_{i=1}u_i$有且只有一个解，即为MLE$\hat\lambda$。
+
+**2、EM算法**
+
+把$\{X_i\}$视为完整数据，其似然函数为：
+
+\[L_{comp}(\lambda) = \Pi^n_{i=1}\lambda e^{-\lambda X_i}\]
+
+对数似然函数为：
+
+\[l_{comp}(\lambda) = nlog\lambda - \lambda\Sigma^n_{i=1}X_i\]
+
+*E步*
+
+令$Y_i = X_i-\mu_i$。由指数分布的无记忆性，给定$u_i<X_i<v_i$等价于$0<Y_i<w_i$且$Y_i\sim Exp(\lambda)$。
+
+于是
+
+\[E[Y_i|0<Y_i<w_i,\lambda] = \frac{1}{\lambda} - \frac{w_i}{e^{\lambda w_i}-1}\]
+
+故
+
+\[E[X_i|u_i<X_i<v_i,\lambda] = u_i + \frac{1}{\lambda}-\frac{w_i}{e^{\lambda w_i}-1}\]
+
+从而
+
+\[Q(\lambda|\lambda^{(t)}) = nlog\lambda - \lambda\Sigma^n_{i=1}m_i(\lambda^{(t)}), \ m_i(\lambda) = u_i + \frac{1}{\lambda}-\frac{w_i}{e^{\lambda w_i}-1}\]
+
+*M步*
+
+最大化$Q(\lambda|\lambda^{(t)})$，得到：
+
+\[\lambda^{(t+1)} = \frac{n}{\Sigma^n_{i=1}m_i(\lambda^{(t)})}, \ m_i(\lambda) = u_i + \frac{1}{\lambda}-\frac{w_i}{e^{\lambda w_i}-1}\]
+
+由于EM算法的每一步都会增加观测数据的似然值，即$l(\lambda^{(t+1)})\ge l(\lambda^{(t)})$，且l是严格凹的，因此$\{\lambda^{(t)}\}$必然收敛到唯一的极大值点，即MLE。
+
+EM的局部线性收敛率为“缺失信息比例”：$\rho = 1-\frac{I_{obs}(\hat\lambda)}{I_{comp}(\hat\lambda)} \in (0,1)$，其中$I_{obs}(\hat\lambda) = -l_{obs}^{''}(\lambda) = \Sigma^n_{i=1}\frac{w_i^2e^{\lambda w_i}}{(e^{\lambda w_i }-1)^2}$，$I_{comp}(\hat\lambda) = -E[l_{comp}^{''}(\lambda)] = \frac{n}{\lambda^2}$。所以EM收敛具有线性速度，并且$\rho$越小，收敛速度越快。
+
+### (2)&(3)
+
+```{r}
+u <- c(11,8,27,13,16,0,23,10,24,2)
+v <- c(12,9,28,14,17,1,24,11,25,3)
+w <- v - u
+n <- length(u)
+# 观测似然与导数
+loglik <- function(lam) -lam * sum(u) + sum(log(1 - exp(-lam * w)))
+score  <- function(lam) -sum(u) + sum(w / (exp(lam * w) - 1))
+hess   <- function(lam) -sum(w^2 * exp(lam * w) / (exp(lam * w) - 1)^2)
+# MLE
+lambda_hat_num <- uniroot(score, c(1e-12, 10), tol = 1e-15)$root
+if (all(w == w[1])) {
+  lambda_hat_closed <- log(1 + n / sum(u))
+} else {
+  lambda_hat_closed <- NA_real_
+}
+lambda_hat <- lambda_hat_num  # 后续统一使用
+cat(sprintf("MLE (uniroot)   : %.15f\n", lambda_hat))
+if (!is.na(lambda_hat_closed))
+  cat(sprintf("MLE (closed-form): %.15f\n\n", lambda_hat_closed))
+# Newton–Raphson
+newton_trace <- function(lam0, tol=1e-12, maxit=100){
+  lam <- lam0; path <- lam
+  for (k in 1:maxit){
+    step <- - score(lam) / hess(lam)
+    lam  <- lam + step
+    path <- c(path, lam)
+    if (abs(step) < tol) break
+  }
+  data.frame(iter = seq_along(path)-1, lambda = path)
+}
+# EM
+EX_given_interval <- function(lam) u + 1/lam - w / (exp(lam * w) - 1)
+em_trace <- function(lam0, tol=1e-12, maxit=100){
+  lam <- lam0; path <- lam
+  for (k in 1:maxit){
+    lam_new <- n / sum(EX_given_interval(lam))
+    path <- c(path, lam_new)
+    if (abs(lam_new - lam) < tol) { lam <- lam_new; break }
+    lam <- lam_new
+  }
+  data.frame(iter = seq_along(path)-1, lambda = path)
+}
+# 运行两算法
+tr_em <- em_trace(0.1)
+tr_nr <- newton_trace(0.1)
+lam_em <- tail(tr_em$lambda, 1)
+lam_nr <- tail(tr_nr$lambda, 1)
+cat(sprintf("EM result        : %.15f\n", lam_em))
+cat(sprintf("Newton result    : %.15f\n\n", lam_nr))
+# 收敛速度比较
+# 误差
+tr_em$error <- abs(tr_em$lambda - lambda_hat)
+tr_nr$error <- abs(tr_nr$lambda - lambda_hat)
+# EM线性比率 e_{k+1}/e_k
+tr_em$linear_ratio <- c(NA, tr_em$error[-1] / tr_em$error[-nrow(tr_em)])
+# Newton二次比率 e_{k+1}/e_k^2
+tr_nr$quad_ratio <- c(NA, tr_nr$error[-1] / (tr_nr$error[-nrow(tr_nr)]^2))
+# 理论EM线性速率 rho = 1 - I_obs / I_com
+I_obs <- sum(w^2 * exp(lambda_hat * w) / (exp(lambda_hat * w) - 1)^2)
+I_com <- n / (lambda_hat^2)
+rho   <- 1 - I_obs / I_com
+cat(sprintf("Theoretical EM linear rate rho = %.10f\n\n", rho))
+# 打印表格
+cat("=== EM iterations ===\n");    print(tr_em, row.names = FALSE, digits = 6)
+cat("\n=== Newton iterations ===\n"); print(tr_nr, row.names = FALSE, digits = 6)
+# 收敛图
+op <- par(no.readonly = TRUE); on.exit(par(op))
+plot(tr_em$iter, tr_em$error, type = "o", log = "y", xlab = "Iteration",
+     ylab = "|lambda_k - lambda_hat| (log scale)", pch = 16)
+lines(tr_nr$iter, tr_nr$error, type = "o", pch = 17)
+legend("topright", c("EM (linear)","Newton (quadratic)"), pch=c(16,17), lty=1)
+```
+
+>由表格数据以及图像可知：两者最终都收敛到$\hat\lambda \approx 0.0719735$。对于EM算法，linear_ratio在中后期接近$4.3\times 10^{-4}$，说明线性收敛，比率越小，收敛越快；对于Newton算法，quad_ratio在中后期接近13.9，说明二次收敛，误差会按照“平方”速度衰减。对于本题而言，EM算法的迭代次数要少于Newton算法。
+
+
+
+# Homework-2025.11.24
+
+## Question 6
+
+Implement a combination of Map( ) and vapply( ) to create an lappy( ) variant that iterates in parallel over all of its inputs and stores its outputs in a vector (or a matrix). What arguements should the function take?
+
+## Answer 6
+
+```{r}
+# 设计函数：
+Map_vapply <- function(FUN, ..., FUN.VALUE, USE.NAMES = TRUE) {
+  map_list <- Map(FUN, ...)
+  vapply(
+    X         = map_list,
+    FUN       = identity,       
+    FUN.VALUE = FUN.VALUE,
+    USE.NAMES = USE.NAMES
+  )
+}
+```
+
+
+```{r}
+# 测试函数1：
+x <- 1:5
+y <- 6:10
+Map_vapply(FUN = function(a, b) a + b, x, y, FUN.VALUE = numeric(1))
+
+# 测试函数2：
+x <- 1:3
+y <- c(10, 20, 30)
+Map_vapply(FUN = function(a, b) c(sum = a + b, prod = a * b), x, y, FUN.VALUE = numeric(2))
+```
+
+> 该函数应该具有的参数为：
+
+> 1、FUN：要在每次迭代中应用的函数；
+
+> 2、$\cdots$：所有需要并行遍历的输入向量或列表；
+
+> 3、FUN.VALUE：制定输出类型的模版，用来告诉vapply( )每个结果的类型和长度，从而把列表严格简化为向量或矩阵；
+
+> 4、USE.NAMES：逻辑值，是否在结果上保留名称。
+
+
+
+## Question 4
+
+Make a faster version of chisq.test( ) that only computes the chi-square test statistic when the input is two numeric vectors with no missing values. You can try simplifying chisq.test( ) or by coding from the mathematical definition (http://en.wikipedia.org/wiki/Pearson%27s_chi-squared_test).
+
+## Answer 4
+
+```{r}
+# 设计函数（快速chisq.test()）:
+fast_chisq_test <- function(x, y) {
+  # 输入验证
+  if (!is.numeric(x) || !is.numeric(y)) {
+    stop("两个输入都必须是数值向量")
+  }
+  if (length(x) != length(y)) {
+    stop("两个向量的长度必须相同")
+  }
+  if (any(is.na(x)) || any(is.na(y))) {
+    stop("输入向量不能包含缺失值")
+  }
+  tb <- table(x, y)
+  r_sum <- rowSums(tb)
+  c_sum <- colSums(tb)
+  n <- sum(tb)
+  E <- outer(r_sum, c_sum) / n
+  chi_sq <- sum((tb - E)^2 / E)
+  df <- (nrow(tb) - 1) * (ncol(tb) - 1)
+  p_value <- pchisq(chi_sq, df = df, lower.tail = FALSE)
+  structure(
+    list(
+      statistic = c("X-squared" = chi_sq),
+      parameter = c("df" = df),
+      p.value = p_value,
+      method = "Pearson's Chi-squared test (fast version)",
+      data.name = paste(deparse(substitute(x)), "and", deparse(substitute(y))),
+      observed = tb,
+      expected = E,
+      residuals = (tb - E) / sqrt(E)
+    ),
+    class = "htest"
+  )
+}
+```
+
+
+```{r}
+# 测试函数：
+x <- sample(1:3, 100, replace = TRUE)
+y <- sample(1:2, 100, replace = TRUE)
+fast_chisq_test(x, y)
+chisq.test(x, y)
+
+# 性能测试：
+library(microbenchmark)
+microbenchmark(
+  fast = fast_chisq_test(x, y),
+  standard = chisq.test(x, y),
+  times = 1000
+)
+```
+
+> 由结果可以看出，所设计的快速卡方检验和原卡方检验输出结果一致，但运行时间大幅减少，达到了所期待的效果。
+
+## Question 5
+
+Can you make a faster version of table( ) for the case of an input of two integer vectors with no missing values? Can you use it to speed up your chi-square test?
+
+## Answer 5
+
+```{r}
+# 设计函数（快速table()）：
+fast_table <- function(x, y) {
+  # 输入验证
+  if (!is.integer(x) || !is.integer(y)) {
+    stop("两个输入都必须是整数向量")
+  }
+  if (length(x) != length(y)) {
+    stop("两个向量的长度必须相同")
+  }
+  if (any(is.na(x)) || any(is.na(y))) {
+    stop("输入向量不能包含缺失值")
+  }
+  x_v <- sort(unique(x))
+  y_v <- sort(unique(y))
+  x_m <- match(x, x_v)
+  y_m <- match(y, y_v)
+  n_x <- length(x_v)
+  n_y <- length(y_v)
+  idx <- (x_m - 1L) * n_y + y_m
+  counts <- tabulate(idx, nbins = n_x * n_y)
+  tb <- matrix(counts, nrow = n_x, ncol = n_y, byrow = TRUE)
+  rownames(tb) <- x_v
+  colnames(tb) <- y_v
+  return(tb)
+}
+```
+
+
+```{r}
+# 设计函数（快速table()的卡方检验）：
+fast_chisq_test2 <- function(x, y) {
+  # 输入验证
+  if (!is.integer(x) || !is.integer(y)) {
+    stop("两个输入都必须是整数向量")
+  }
+  if (length(x) != length(y)) {
+    stop("两个向量的长度必须相同")
+  }
+  if (any(is.na(x)) || any(is.na(y))) {
+    stop("输入向量不能包含缺失值")
+  }
+  tb <- fast_table(x, y)
+  r_sum <- rowSums(tb)
+  c_sum <- colSums(tb)
+  n <- sum(tb)
+  E <- outer(r_sum, c_sum) / n
+  chi_sq <- sum((tb - E)^2 / E)
+  df <- (nrow(tb) - 1) * (ncol(tb) - 1)
+  p_value <- pchisq(chi_sq, df = df, lower.tail = FALSE)
+  structure(
+    list(
+      statistic = c("X-squared" = chi_sq),
+      parameter = c("df" = df),
+      p.value = p_value,
+      method = "Pearson's Chi-squared test (with fast table)",
+      data.name = paste(deparse(substitute(x)), "and", deparse(substitute(y))),
+      observed = tb,
+      expected = E,
+      residuals = (tb - E) / sqrt(E)
+    ),
+    class = "htest"
+  )
+}
+```
+
+
+```{r}
+# 测试函数
+n <- 10000
+x_int <- as.integer(sample(1:5, n, replace = TRUE))
+y_int <- as.integer(sample(1:3, n, replace = TRUE))
+tb_standard <- table(x_int, y_int)
+tb_fast <- fast_table(x_int, y_int)
+print("标准table()结果:")
+print(tb_standard)
+print("快速table()结果:")
+print(tb_fast)
+print("结果是否一致:")
+print(all(tb_standard == tb_fast))
+
+# 性能测试
+library(microbenchmark)
+microbenchmark(
+  standard_table = table(x_int, y_int),
+  fast_table = fast_table(x_int, y_int),
+  times = 1000
+)
+microbenchmark(
+  standard_chisq = chisq.test(x_int, y_int),
+  fast_chisq1 = fast_chisq_test(x_int, y_int), 
+  fast_chisq2 = fast_chisq_test2(x_int, y_int), 
+  times = 500
+)
+```
+
+> 由结果可以看出，所设计的快速table( )方法和原table( )方法输出结果一致，但运行时间大幅减少，达到了所期待的效果；
+
+> 同时，采用快速table( )方法在第四题快速卡方检验的基础上再次改进的快速卡方检验方法2所需要的进行时间进一步缩短，达到了所期待的效果，加快了卡凡检验的速度。
+
+
+# Homework-2025.12.01
+
+## Question 11.8
+
+Exercise 11.8: Rao presented an example on example on genetic linkage of 197 animals in four categories (also discussed in [70,110,179,280]). Then group sizes are (125,18,20,34). Assume that the probabilities of the corresponding multinormial distribution are
+
+$$(\frac{1}{2}+\frac{\theta}{4},\frac{1-\theta}{4},\frac{1-\theta}{4},\frac{\theta}{4}).$$
+
+Estimate the posterior distribution of $\theta$ given the observed sample, using one of the methods in this chaper.
+
+(1) Write an Rcpp function for Exercise 11.8.
+
+(2) Compare the corresponding generated random numbers with those by the R function you wrote before using the function "qqplot".
+
+(3) Compare the computation time of the two functions with the function "microbenchmark".
+
+(4) Comments your results.
+
+## Answer 11.8
+
+### (1)
+
+```{Rcpp}
+#include <Rcpp.h>
+using namespace Rcpp;
+
+// [[Rcpp::export]]
+NumericVector M_Cpp(int n, double sigma, double theta0, IntegerVector y) {
+  NumericVector out(n);
+  double theta = theta0;
+  int y1 = y[0], y2 = y[1], y3 = y[2], y4 = y[3];
+  for (int i = 0; i < n; i++) {
+    double prop = theta + R::rnorm(0.0, sigma);
+    if (prop <= 0.0 || prop >= 1.0) {
+      out[i] = theta;
+    } else {
+      double p1_cur = 0.5 + theta / 4.0;
+      double p2_cur = (1.0 - theta) / 4.0;
+      double p3_cur = (1.0 - theta) / 4.0;
+      double p4_cur = theta / 4.0;
+      double lp_cur = y1 * std::log(p1_cur) + y2 * std::log(p2_cur) + y3 * std::log(p3_cur) + y4 * std::log(p4_cur);
+      double p1_prop = 0.5 + prop / 4.0;
+      double p2_prop = (1.0 - prop) / 4.0;
+      double p3_prop = (1.0 - prop) / 4.0;
+      double p4_prop = prop / 4.0;
+      double lp_prop = y1 * std::log(p1_prop) + y2 * std::log(p2_prop) + y3 * std::log(p3_prop) + y4 * std::log(p4_prop);
+      double log_alpha = lp_prop - lp_cur;
+      if (std::log(R::runif(0.0, 1.0)) < log_alpha) {
+        theta = prop;
+      }
+      out[i] = theta;
+    }
+  }
+  return out;
+}
+```
+
+
+### (2)
+
+```{r}
+y <- c(125, 18, 20, 34)
+logg <- function(theta, y) {
+  if (theta <= 0 || theta >= 1) return(-Inf)
+  p1 <- 0.5 + theta / 4
+  p2 <- (1 - theta) / 4
+  p3 <- (1 - theta) / 4
+  p4 <- theta / 4
+  if (p1 <= 0 || p2 <= 0 || p3 <= 0 || p4 <= 0) return(-Inf)
+  lp <- y[1] * log(p1) + y[2] * log(p2) + y[3] * log(p3) + y[4] * log(p4)
+  lp
+}
+
+# 使用 R
+M_R <- function(n, sigma, theta0, y) {
+  out <- numeric(n)
+  theta <- theta0
+  for (i in seq_len(n)) {
+    prop <- theta + rnorm(1, 0, sigma)
+    if (prop <= 0 || prop >= 1) {
+      out[i] <- theta
+    } else {
+      lp_cur  <- logg(theta, y)
+      lp_prop <- logg(prop, y)
+      log_alpha <- lp_prop - lp_cur
+      if (log(runif(1)) < log_alpha) {
+        theta <- prop
+      }
+      out[i] <- theta
+    }
+  }
+  out
+}
+```
+
+
+```{r}
+# 比较两种方法
+n  <- 50000
+sigma  <- 0.05
+theta0 <- 0.4
+samp_R   <- M_R(n, sigma, theta0, y)
+samp_Cpp <- M_Cpp(n, sigma, theta0, y)
+burn      <- 5000
+samp_R    <- samp_R[(burn+1):n]
+samp_Cpp  <- samp_Cpp[(burn+1):n]
+par(mfrow = c(1, 2))
+qqplot(samp_R, samp_Cpp, col = 'blue', xlab = "R sampler", ylab = "Rcpp sampler", main = "QQ plot of theta samples")
+abline(0, 1, col = "red")
+plot(density(samp_R), main = "Posterior of theta", col = 'blue', xlab = expression(theta))
+lines(density(samp_Cpp), col = 'red', lty = 2)
+legend("topright", legend = c("R", "Rcpp"), lty = c(1, 2), col = c('blue','red'))
+```
+
+### (3)
+
+```{r}
+# 比较时间
+library(microbenchmark)
+bench <- microbenchmark(
+  R = M_R(n, sigma, theta0, y),
+  Cpp = M_Cpp(n, sigma, theta0, y),
+  times = 20L
+)
+bench
+boxplot(bench)
+```
+
+
+### (4)
+
+> 纯 R 实现和 Rcpp 实现的随机游走Metropolis算法在$\theta$的后验抽样结果上基本一致。QQ图显示，两条链的分位数几乎完全重合，各自得到的核密度曲线也高度重叠，这说明用 C++改写并没有改变原有算法所对应的后验分布。
+
+> 利用 *microbenchmark* 比较计算时间可以发现，C++ 实现相对于纯 R 实现有明显的加速效果。这种加速主要来源于把包含大量重复似然计算的内层循环放到编译代码中执行，而接口仍然通过 Rcpp 与 R 保持一致。因此，Rcpp 在保持 R 代码灵活性的同时，可以显著提高蒙特卡洛模拟类计算的效率。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

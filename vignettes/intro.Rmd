@@ -1,0 +1,196 @@
+---
+title: "SA25204163: De-biased Sparse PCA 算法介绍与实战"
+author: "SA25204163"
+date: "`r Sys.Date()`"
+output: 
+  rmarkdown::html_vignette:
+    toc: true
+    number_sections: true
+vignette: >
+  %\VignetteIndexEntry{SA25204163: De-biased Sparse PCA 算法介绍与实战}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 5
+)
+```
+
+## 1. 背景介绍
+
+在低维数据分析中，主成分分析（PCA）是降维的标准工具。然而，在高维设置下（即维数 $p$ 与样本量 $n$ 相当或更大），经典的样本协方差矩阵特征向量估计变得不一致。
+
+为了解决这个问题，稀疏 PCA（Sparse PCA）被提出。虽然它能提供一致的估计，但由于引入了正则化惩罚（如 Lasso），其估计量通常是有偏的，且难以进行统计推断（如构建置信区间）。
+
+本 R 包 `SA25204163` 实现了 Janková 和 van de Geer (2021) 提出的 **De-biased Sparse PCA** 算法。该方法通过去偏技术，构建了渐近正态的估计量，从而可以对主成分载荷和最大特征值进行有效的假设检验和区间估计。
+
+## 2. 算法核心原理
+
+本包实现的算法主要分为三个步骤：
+
+1.  **初始稀疏估计 (Step 1)**：
+    通过求解带 $L_1$ 惩罚的非凸优化问题，获得初始的稀疏估计 $\hat{\beta}$：
+    $$\min_{\beta} \frac{1}{4} \|\hat{\Sigma} - \beta\beta^T\|_F^2 + \lambda \|\beta\|_1$$
+    
+2.  **逆 Hessian 矩阵估计 (Step 2)**：
+    为了纠正偏差，我们需要估计总体风险函数的 Hessian 矩阵的逆。这通过 **Nodewise Lasso** 回归来实现。本包利用 `Rcpp` 加速了核心矩阵 $\hat{R}_n(\hat{\beta})$ 的计算。
+
+3.  **去偏与推断 (Step 3)**：
+    构建去偏估计量 $\hat{b}$：
+    $$\hat{b} = \hat{\beta} - \hat{\Theta}^T (\|\hat{\beta}\|_2^2 \hat{\beta} - \hat{\Sigma}\hat{\beta})$$
+    理论证明，该估计量在大样本下服从正态分布，从而允许我们构建置信区间。
+
+## 3. 仿真示例：Single-Spike 模型
+
+我们将演示如何在一个经典的 "Single-Spike" 模型中应用该算法。
+
+### 3.1 数据生成
+
+设定样本量 $n=400$，维数 $p=200$。真实的主成分 $\beta_0$ 仅在前 5 个维度非零（稀疏度 $s=5$）。
+
+```{r setup_data}
+library(SA25204163)
+library(ggplot2)
+library(MASS)
+
+n <- 400
+p <- 200
+# 生成数据：信号强度 omega=5, 稀疏度 s=5
+data <- generate_spike_model(n, p, omega = 5, sparsity = 5)
+X <- data$X
+true_beta <- data$true_beta
+
+cat("数据维度:", dim(X), "\n")
+cat("真实非零载荷个数:", sum(true_beta != 0), "\n")
+```
+
+### 3.2 运行去偏稀疏 PCA
+
+调用主函数 `debiased_spca`。该函数自动完成从初始估计到置信区间构造的全过程。
+
+```{r run_model}
+# 运行算法
+system.time({
+  res <- debiased_spca(X, lambda_pca = 0.5, lambda_node = 0.5)
+})
+
+# 提取结果
+b_hat <- res$b_hat
+ci_lower <- res$ci_lower
+ci_upper <- res$ci_upper
+
+# 如果估计值的第一项符号与真实值相反，就把整个估计量翻转过来
+if (sign(b_hat[1]) != sign(true_beta[1])) {
+  b_hat <- -b_hat
+  # 置信区间也要翻转（注意：下界变负上界，上界变负下界）
+  ci_temp <- ci_lower
+  ci_lower <- -ci_upper
+  ci_upper <- -ci_temp
+  
+  # 更新结果列表以便后续使用
+  res$ci_lower <- ci_lower
+  res$ci_upper <- ci_upper
+}
+```
+
+### 3.3 结果可视化与分析
+
+下图展示了前 20 个维度的估计结果。
+
+* **红色叉号**：真实的载荷值 $\beta_0$。
+* **蓝色圆点**：我们的去偏估计值 $\hat{b}$。
+* **灰色误差棒**：95% 置信区间。
+
+```{r plot_res}
+plot_df <- data.frame(
+  Index = 1:20,
+  True = true_beta[1:20],
+  Estimate = b_hat[1:20],
+  Lower = ci_lower[1:20],
+  Upper = ci_upper[1:20]
+)
+
+ggplot(plot_df, aes(x = Index)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray") +
+  geom_errorbar(aes(ymin = Lower, ymax = Upper), width = 0.2, color = "darkgray") +
+  geom_point(aes(y = Estimate, color = "Estimate"), size = 2) +
+  geom_point(aes(y = True, color = "True"), shape = 4, size = 3, stroke = 1.5) +
+  scale_color_manual(name = "Legend", values = c("Estimate" = "blue", "True" = "red")) +
+  labs(title = "De-biased PCA: Estimated values and confidence intervals",
+       subtitle = "20th (s=5)",
+       y = "Loadings", x = "Dimension Index") +
+  theme_minimal()
+```
+
+#### 3.4 覆盖率检验
+
+我们还可以计算置信区间对真实参数的覆盖率。
+
+```{r}
+# 检查真实值是否落在置信区间内
+covered <- (true_beta >= res$ci_lower) & (true_beta <= res$ci_upper)
+
+# 计算前 20 个重要维度的覆盖率
+coverage_rate <- mean(covered[1:20])
+cat("前 20 维的平均覆盖率:", coverage_rate, "\n")
+```
+
+## 4. 与经典 PCA 的对比
+
+为了展示本方法的优势，我们将结果与 R 语言内置的经典 PCA (`prcomp`) 进行对比。经典 PCA 在高维数据下通常表现出“不一致性”，即估计出的载荷向量无法正确收敛到真实方向，且无法提供置信区间。
+
+```{r comparison}
+# 运行经典 PCA
+pca_classic <- prcomp(X, center = TRUE, scale. = FALSE)
+
+# 提取第一主成分
+pca_loading <- pca_classic$rotation[, 1]
+
+# 符号对齐 (与真实值保持一致)
+if (sign(pca_loading[1]) != sign(true_beta[1])) {
+  pca_loading <- -pca_loading
+}
+
+# 尺度调整 (乘以特征值平方根)
+pca_est_scaled <- pca_loading * pca_classic$sdev[1]
+
+# 绘图对比
+comp_df <- data.frame(
+  Index = 1:20,
+  True = true_beta[1:20],
+  Debiased_SPCA = b_hat[1:20],
+  Classic_PCA = pca_est_scaled[1:20]
+)
+
+ggplot(comp_df, aes(x = Index)) +
+  # 真实值 (黑色实线)
+  geom_line(aes(y = True, color = "True Beta")) +
+  # 去偏估计 (蓝色圆点)
+  geom_point(aes(y = Debiased_SPCA, color = "Debiased SPCA")) +
+  # 经典 PCA (橙色三角形)
+  geom_point(aes(y = Classic_PCA, color = "Classic PCA"), shape = 2) + labs(title = "De-biased PCA vs classical PCA", y = "Loadings Value") +
+  scale_color_manual(values = c("True Beta" = "black", 
+                                "Debiased SPCA" = "blue", 
+                                "Classic PCA" = "orange")) + theme_minimal()
+```
+
+## 5. 最大特征值推断
+
+除了特征向量，该算法还能有效地推断最大特征值 $\Lambda_{\max}$。
+
+```{r eigenvalue}
+# 真实特征值
+true_lambda <- sum(true_beta^2) # 在 Spike 模型下，Lambda_max approx ||beta||^2
+
+cat("真实最大特征值:", true_lambda, "\n")
+cat("去偏估计特征值:", res$lambda_hat, "\n")
+```
+
+## 结论
+
+本R包SA25204163通过结合Rcpp的高效计算与Lasso去偏技术，成功实现了高维协方差矩阵特征结构的统计推断。仿真实验表明，该方法在稀疏设置下显著优于传统PCA。

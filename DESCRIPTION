@@ -1,0 +1,34 @@
+Package: SA25204163
+Type: Package
+Title: De-biased Sparse PCA for Inference
+Version: 0.0.1
+Date: 2025-12-14
+Authors@R: person("Liu Yihan", "Liu", role = c("aut", "cre"), email =
+       "alina594727@mail.ustc.edu.cn")
+Description: Implements the De-biased Sparse PCA method ofr inference of eigenstructure.
+License: GPL (>= 2)
+Imports: 
+    glmnet,
+    MASS,
+    Rcpp
+LinkingTo: 
+    Rcpp,
+    RcppArmadillo
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
+Suggests: 
+    boot,
+    bootstrap,
+    broom,
+    coda,
+    DAAG,
+    ggplot2,
+    knitr,
+    lpSolve,
+    microbenchmark,
+    rbenchmark,
+    rmarkdown,
+    xtable
+VignetteBuilder: knitr
+Encoding: UTF-8
+
